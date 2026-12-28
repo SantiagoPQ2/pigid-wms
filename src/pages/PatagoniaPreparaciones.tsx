@@ -76,15 +76,17 @@ function exportarComparacionCSV(filas: FilaComparacion[], fecha: string) {
   URL.revokeObjectURL(url)
 }
 
+function esCompletada(estado: string | null | undefined): boolean {
+  return /^complet/i.test((estado ?? '').trim())
+}
+
 function BadgeEstado({ estado }: { estado: string }) {
-  const map: Record<string, string> = {
-    'Completo': 'bg-green-500/20 text-green-400',
-    'Completada': 'bg-green-500/20 text-green-400',
-    'Pendiente': 'bg-yellow-500/20 text-yellow-400',
-    'EnProceso': 'bg-blue-500/20 text-blue-400',
-    'Cancelado': 'bg-red-500/20 text-red-400',
-  }
-  const cls = map[estado] ?? 'bg-dark-700 text-dark-300'
+  const e = (estado ?? '').toLowerCase()
+  let cls = 'bg-dark-700 text-dark-300'
+  if (/^complet/.test(e)) cls = 'bg-green-500/20 text-green-400'
+  else if (/pendiente/.test(e)) cls = 'bg-yellow-500/20 text-yellow-400'
+  else if (/proceso/.test(e)) cls = 'bg-blue-500/20 text-blue-400'
+  else if (/cancel/.test(e)) cls = 'bg-red-500/20 text-red-400'
   return <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${cls}`}>{estado || '—'}</span>
 }
 
@@ -235,7 +237,7 @@ export default function PatagoniaPreparaciones() {
     // Filtrar Patagonia: SOLO Completada con la misma fecha
     const fechaPlanilla = planilla.fecha
     const patFiltrado = detalle.filter(row =>
-      (row.PreparacionEstado === 'Completada' || row.PreparacionEstado === 'Completo') &&
+      esCompletada(row.PreparacionEstado) &&
       row.Fecha === fechaPlanilla
     )
 
@@ -534,6 +536,15 @@ export default function PatagoniaPreparaciones() {
                     <p className="text-white font-medium">Comparando planilla {planillaSeleccionada.fecha_str} con Patagonia...</p>
                     <p className="text-dark-400 text-sm mt-1">Filtrando solo preparaciones Completada de esa fecha</p>
                   </div>
+                </div>
+              )}
+
+              {/* Sin resultados */}
+              {planillaSeleccionada && !comparando && filasComparacion.length === 0 && (
+                <div className="flex-1 flex items-center justify-center p-8">
+                  <p className="text-dark-400 text-sm text-center">
+                    No se encontraron preparaciones "Completa" de Patagonia para la fecha {planillaSeleccionada.fecha_str}.
+                  </p>
                 </div>
               )}
 
